@@ -94,8 +94,12 @@ function renderFeed(){
     const item = document.createElement('div');
     item.className = 'post';
     const time = new Date(p.time).toLocaleString();
+    // try to use the author's avatar if available
+    const users = _getUsers();
+    const author = users.find(u=>u.username===p.username);
+    const avatarSrc = (author && author.avatar) ? author.avatar : 'imgs/kurosawa.jpg';
     item.innerHTML = `
-      <div class="post-left"><img src="imgs/kurosawa.jpg" alt="avatar" class="avatar"></div>
+      <div class="post-left"><img src="${avatarSrc}" alt="avatar" class="avatar"></div>
       <div class="post-body">
         <div class="post-meta"><strong>${escapeHtml(p.username)}</strong> · <span class="time">${time}</span></div>
         <div class="post-text">${escapeHtml(p.text)}</div>
@@ -105,6 +109,72 @@ function renderFeed(){
     feed.appendChild(item);
   });
 }
+
+// Profile editing: save profile fields (displayName, bio, avatar (dataURL))
+function saveProfileChanges(changes){
+  const cur = getCurrentUser();
+  if(!cur) return;
+  const users = _getUsers();
+  const idx = users.findIndex(u=>u.username===cur.username);
+  if(idx===-1) return;
+  // apply changes onto user record
+  const user = Object.assign({}, users[idx], changes);
+  users[idx] = user;
+  _saveUsers(users);
+  // update currentUser stored session
+  localStorage.setItem('mm_currentUser', JSON.stringify(user));
+  // re-render header/profile UI if present
+  renderHeader();
+  const nameEl = document.getElementById('profile-name'); if(nameEl) nameEl.textContent = user.username;
+  const avatarEl = document.getElementById('profile-avatar'); if(avatarEl && user.avatar) avatarEl.src = user.avatar;
+  const displayEl = document.getElementById('profile-display-name'); if(displayEl) displayEl.textContent = user.displayName || user.username;
+  const bioEl = document.getElementById('profile-bio-display'); if(bioEl) bioEl.textContent = user.bio || '（未填写个人简介）';
+}
+
+// Helper to wire profile edit form behavior on profile page
+function wireProfileEditor(){
+  const editBtn = document.getElementById('edit-profile-btn');
+  const form = document.getElementById('profile-edit-form');
+  if(!form) return;
+  // populate current values
+  const cur = getCurrentUser();
+  if(cur){
+    const display = document.getElementById('profile-display');
+    const bio = document.getElementById('profile-bio');
+    const avatarImg = document.getElementById('profile-avatar');
+    if(display) display.value = cur.displayName || cur.username || '';
+    if(bio) bio.value = cur.bio || '';
+    if(avatarImg && cur.avatar) avatarImg.src = cur.avatar;
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    const display = document.getElementById('profile-display').value.trim();
+    const bio = document.getElementById('profile-bio').value.trim();
+    const fileInput = document.getElementById('profile-avatar-file');
+    if(fileInput && fileInput.files && fileInput.files[0]){
+      const f = fileInput.files[0];
+      const reader = new FileReader();
+      reader.onload = function(ev){
+        const dataUrl = ev.target.result;
+        saveProfileChanges({ displayName: display, bio: bio, avatar: dataUrl });
+        alert('资料已保存');
+      };
+      reader.readAsDataURL(f);
+    } else {
+      saveProfileChanges({ displayName: display, bio: bio });
+      alert('资料已保存');
+    }
+  });
+
+  if(editBtn) editBtn.addEventListener('click', function(){
+    const box = document.getElementById('profile-edit-box');
+    if(box) box.style.display = box.style.display==='none' ? 'block' : 'none';
+  });
+}
+
+// expose the editor wiring so profile page can call it
+window.siteAuth.wireProfileEditor = wireProfileEditor;
 
 function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
@@ -131,7 +201,9 @@ function renderHeader(){
   if(!container) return;
   const user = getCurrentUser();
   if(user){
-    container.innerHTML = `<div class="header-logged"><img src="imgs/kurosawa.jpg" alt="avatar" class="header-avatar"> <a href="profile.html" class="header-username">${escapeHtml(user.username)}</a> <a href="#" id="header-logout">登出</a></div>`;
+    const avatarSrc = user.avatar ? user.avatar : 'imgs/kurosawa.jpg';
+    const display = user.displayName ? user.displayName : user.username;
+    container.innerHTML = `<div class="header-logged"><a href="profile.html"><img src="${avatarSrc}" alt="avatar" class="header-avatar"></a> <a href="profile.html" class="header-username">${escapeHtml(display)}</a> <a href="#" id="header-logout">登出</a></div>`;
     const out = document.getElementById('header-logout');
     if(out) out.addEventListener('click', function(e){ e.preventDefault(); logout(); });
   } else {
