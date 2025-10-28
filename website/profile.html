@@ -88,19 +88,19 @@
   <script>
     // prepare sample posts and render
     siteAuth.ensureSamplePosts();
+    // decide whether we're viewing someone else's profile via ?user=USERNAME
     siteAuth.renderHeader();
-    siteAuth.renderProfile();
-    // populate profile display name / bio from current user
-    (function(){
-      const u = siteAuth.getCurrentUser();
-      if(!u) return;
-      const nameEl = document.getElementById('profile-name'); if(nameEl) nameEl.textContent = u.username;
-      const displayEl = document.getElementById('profile-display-name'); if(displayEl) displayEl.textContent = u.displayName || u.username;
-      const bioEl = document.getElementById('profile-bio-display'); if(bioEl) bioEl.textContent = u.bio || '（未填写个人简介）';
-      const avatarEl = document.getElementById('profile-avatar'); if(avatarEl) avatarEl.src = u.avatar || avatarEl.src;
-    })();
-    // wire up the profile edit form (upload, save)
-    siteAuth.wireProfileEditor();
+    const params = new URLSearchParams(window.location.search);
+    const targetUser = params.get('user');
+    if(targetUser){
+      // show public view of target user (renderProfile handles missing user)
+      siteAuth.renderProfile(targetUser);
+      // hide edit controls: wireProfileEditor is NOT called when viewing others
+    } else {
+      // own profile (requireAuth enforced inside); allow editing
+      siteAuth.renderProfile();
+      siteAuth.wireProfileEditor();
+    }
   </script>
 </body>
 </html>
