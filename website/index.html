@@ -19,16 +19,18 @@
             <div class="search left">
                 <form>
                     <input type="text" placeholder="搜索电影、影人、话题...">
-                    <button type="submit" class="search-btn">🔍</button>
+                    <button type="submit" class="search-btn" aria-label="search">
+                      <!-- inline SVG magnifier -->
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 21l-4.35-4.35" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10.5" cy="10.5" r="6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
                 </form>
             </div>
-                <div class="menu right">
+            <div class="menu right">
                 <a href="movies.html" class="menu-item">电影</a>
                 <a href="topics.html" class="menu-item">话题</a>
                 <a href="community.html" class="menu-item">社区</a>
-                <a href="login.html" class="menu-item">登录</a>
-                <a href="register.html" class="menu-item btn">注册</a>
             </div>
+            <div id="header-user" class="header-user"></div>
         </div>
     </header>
 
@@ -113,5 +115,7 @@
             <p>&copy; 2025 Movie Mingle. 电影同好社区，深度讨论每一部佳作。</p>
         </div>
     </footer>
+    <script src="scripts/site-auth.js"></script>
+    <script>siteAuth.renderHeader();</script>
 </body>
 </html>
