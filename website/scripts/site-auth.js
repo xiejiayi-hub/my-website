@@ -1,0 +1,142 @@
+// Simple client-side auth and small feed using localStorage for demo purposes
+// Keys used in localStorage:
+//  - mm_users : array of user objects {username,email,password}
+//  - mm_currentUser : current logged-in user object
+//  - mm_posts : array of post objects {username, text, time}
+
+function _getUsers(){
+  return JSON.parse(localStorage.getItem('mm_users') || '[]');
+}
+function _saveUsers(u){
+  localStorage.setItem('mm_users', JSON.stringify(u));
+}
+function _getPosts(){
+  return JSON.parse(localStorage.getItem('mm_posts') || '[]');
+}
+function _savePosts(p){
+  localStorage.setItem('mm_posts', JSON.stringify(p));
+}
+
+function registerSubmit(evt){
+  evt.preventDefault();
+  const form = evt.target;
+  const username = form.username.value.trim();
+  const email = form.email.value.trim();
+  const password = form.password.value;
+  if(!username || !email || !password){ alert('请完整填写所有字段'); return; }
+  const users = _getUsers();
+  if(users.find(u=>u.username===username)){ alert('用户名已存在'); return; }
+  if(users.find(u=>u.email===email)){ alert('邮箱已被注册'); return; }
+  users.push({username,email,password});
+  _saveUsers(users);
+  alert('注册成功，请登录');
+  window.location.href = 'login.html';
+}
+
+function loginSubmit(evt){
+  evt.preventDefault();
+  const form = evt.target;
+  const who = form.who.value.trim();
+  const password = form.password.value;
+  if(!who || !password){ alert('请输入用户名或邮箱与密码'); return; }
+  const users = _getUsers();
+  const user = users.find(u=> (u.username===who || u.email===who) && u.password===password );
+  if(!user){ alert('用户名/邮箱或密码错误'); return; }
+  localStorage.setItem('mm_currentUser', JSON.stringify(user));
+  // redirect to profile
+  window.location.href = 'profile.html';
+}
+
+function logout(){
+  localStorage.removeItem('mm_currentUser');
+  window.location.href = 'index.html';
+}
+
+function getCurrentUser(){
+  return JSON.parse(localStorage.getItem('mm_currentUser') || 'null');
+}
+
+function requireAuth(){
+  const u = getCurrentUser();
+  if(!u){ window.location.href = 'login.html'; return null; }
+  return u;
+}
+
+// Profile page helpers
+function renderProfile(){
+  const user = requireAuth();
+  if(!user) return;
+  const elName = document.getElementById('profile-name');
+  if(elName) elName.textContent = user.username;
+  const composeForm = document.getElementById('compose-form');
+  if(composeForm){
+    composeForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      const t = document.getElementById('compose-text');
+      const text = t.value.trim();
+      if(!text){ return; }
+      const posts = _getPosts();
+      posts.unshift({username:user.username, text, time: new Date().toISOString()});
+      _savePosts(posts);
+      t.value = '';
+      renderFeed();
+    });
+  }
+  renderFeed();
+}
+
+function renderFeed(){
+  const posts = _getPosts();
+  const feed = document.getElementById('feed');
+  if(!feed) return;
+  feed.innerHTML = '';
+  posts.forEach(p=>{
+    const item = document.createElement('div');
+    item.className = 'post';
+    const time = new Date(p.time).toLocaleString();
+    item.innerHTML = `
+      <div class="post-left"><img src="imgs/kurosawa.jpg" alt="avatar" class="avatar"></div>
+      <div class="post-body">
+        <div class="post-meta"><strong>${escapeHtml(p.username)}</strong> · <span class="time">${time}</span></div>
+        <div class="post-text">${escapeHtml(p.text)}</div>
+      </div>
+      <div style="clear:both"></div>
+    `;
+    feed.appendChild(item);
+  });
+}
+
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// Small helper to populate sample posts if none exist
+function ensureSamplePosts(){
+  const posts = _getPosts();
+  if(posts.length===0){
+    const sample = [
+      {username:'林朝夕', text:'二见钟情 While You Were Sleeping (1995) — 推荐理由：节奏轻快，表演出色。', time: new Date().toISOString()},
+      {username:'影评人A', text:'IT 狂人 第二季 The IT Crowd Season 2 — 喜欢这种荒诞喜剧。', time: new Date(Date.now()-3600*1000).toISOString()}
+    ];
+    _savePosts(sample);
+  }
+}
+
+// Expose for inline use
+window.siteAuth = {
+  registerSubmit, loginSubmit, logout, getCurrentUser, requireAuth, renderProfile, ensureSamplePosts
+};
+
+// Render header user area: show login/register when not logged, else avatar + name + logout
+function renderHeader(){
+  const container = document.getElementById('header-user');
+  if(!container) return;
+  const user = getCurrentUser();
+  if(user){
+    container.innerHTML = `<div class="header-logged"><img src="imgs/kurosawa.jpg" alt="avatar" class="header-avatar"> <a href="profile.html" class="header-username">${escapeHtml(user.username)}</a> <a href="#" id="header-logout">登出</a></div>`;
+    const out = document.getElementById('header-logout');
+    if(out) out.addEventListener('click', function(e){ e.preventDefault(); logout(); });
+  } else {
+    container.innerHTML = `<a href="login.html" class="menu-item">登录</a> <a href="register.html" class="menu-item btn">注册</a>`;
+  }
+}
+
+window.siteAuth.renderHeader = renderHeader;

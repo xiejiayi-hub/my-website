@@ -22,10 +22,10 @@
 
   <main class="container">
     <h2>登录</h2>
-    <form>
+    <form id="login-form">
       <div>
-        <label>邮箱或用户名</label><br>
-        <input type="text" name="username" />
+        <label>用户名或邮箱</label><br>
+        <input type="text" name="who" />
       </div>
       <div>
         <label>密码</label><br>
@@ -35,6 +35,10 @@
         <button class="btn" type="submit">登录</button>
       </div>
     </form>
+    <script src="scripts/site-auth.js"></script>
+    <script>
+      document.getElementById('login-form').addEventListener('submit', siteAuth.loginSubmit);
+    </script>
   </main>
 
   <footer class="footer">

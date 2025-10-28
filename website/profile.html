@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>个人主页 · Movie Mingle</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container clearfix">
+      <div class="logo left"><h1><img src="imgs/favicon.jpg" alt="Movie Mingle" class="logo-img"></h1></div>
+      <div class="menu right">
+        <a href="movies.html" class="menu-item">电影</a>
+        <a href="topics.html" class="menu-item">话题</a>
+        <a href="community.html" class="menu-item">社区</a>
+        <a href="#" class="menu-item" id="profile-logout">登出</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="container main profile-page">
+    <div class="profile-left" style="float:left; width:65%;">
+      <h2>个人主页 · <span id="profile-name"></span></h2>
+      <div class="composer">
+        <form id="compose-form">
+          <textarea id="compose-text" placeholder="此刻你想要分享..." style="width:100%; height:60px; padding:8px;"></textarea>
+          <div style="margin-top:8px;"><button class="btn" type="submit">发布</button></div>
+        </form>
+      </div>
+
+      <div id="feed" style="margin-top:18px;"></div>
+    </div>
+
+    <aside class="profile-right" style="float:right; width:30%;">
+      <div class="box">
+        <h4>正在发生</h4>
+        <ul>
+          <li>热门话题</li>
+          <li>推荐清单</li>
+        </ul>
+      </div>
+      <div class="box" style="margin-top:12px;">
+        <h4>你可能喜欢</h4>
+        <img src="imgs/oppenheimer.jpg" alt="推荐" style="width:100%; border-radius:4px;"/>
+      </div>
+    </aside>
+
+    <div style="clear:both"></div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">&copy; 2025 Movie Mingle</div>
+  </footer>
+
+  <script src="scripts/site-auth.js"></script>
+  <script>
+    // prepare sample posts and render
+    siteAuth.ensureSamplePosts();
+    siteAuth.renderProfile();
+    document.getElementById('profile-logout').addEventListener('click', function(e){ e.preventDefault(); siteAuth.logout(); });
+  </script>
+</body>
+</html>

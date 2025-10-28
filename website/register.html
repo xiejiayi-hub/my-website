@@ -22,7 +22,7 @@
 
   <main class="container">
     <h2>注册</h2>
-    <form>
+    <form id="register-form">
       <div>
         <label>用户名</label><br>
         <input type="text" name="username" />
@@ -39,6 +39,10 @@
         <button class="btn" type="submit">注册</button>
       </div>
     </form>
+    <script src="scripts/site-auth.js"></script>
+    <script>
+      document.getElementById('register-form').addEventListener('submit', siteAuth.registerSubmit);
+    </script>
   </main>
 
   <footer class="footer">
