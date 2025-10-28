@@ -118,7 +118,141 @@ function renderProfile(){
 
   // render feed only for this user when on profile
   renderFeed(user.username);
+  // update follower/following/posts counts and actions
+  try{
+    const followers = getFollowers(user.username);
+    const following = getFollowing(user.username);
+    const posts = _getPosts().filter(p=>p.username===user.username);
+    const fcountEl = document.getElementById('profile-followers-count'); if(fcountEl) fcountEl.textContent = followers.length;
+    const fgcountEl = document.getElementById('profile-following-count'); if(fgcountEl) fgcountEl.textContent = following.length;
+    const postsCountEl = document.getElementById('profile-posts-count'); if(postsCountEl) postsCountEl.textContent = posts.length;
+
+    const actionsEl = document.getElementById('profile-actions');
+    if(actionsEl){
+      actionsEl.innerHTML = '';
+      if(isOwn){
+        // show edit button (already present) and maybe links
+        const span = document.createElement('span'); span.textContent = '这是你的主页'; actionsEl.appendChild(span);
+      } else {
+        const cur = getCurrentUser();
+  const btn = document.createElement('button'); btn.className = 'btn';
+  // determine label
+  if(cur && isFollowing(cur.username, user.username)) { btn.textContent = '已关注'; }
+  else { btn.textContent = '关注'; }
+        btn.addEventListener('click', function(){
+          if(!cur){ alert('请先登录'); window.location.href='login.html'; return; }
+          if(isFollowing(cur.username, user.username)) { unfollowUser(cur.username, user.username); btn.textContent='关注'; }
+          else { followUser(cur.username, user.username); btn.textContent='已关注'; }
+          // update counts
+          const f = getFollowers(user.username); if(fcountEl) fcountEl.textContent = f.length;
+        });
+        actionsEl.appendChild(btn);
+
+        const msgBtn = document.createElement('button'); msgBtn.className='btn'; msgBtn.style.marginLeft='8px'; msgBtn.textContent='私信';
+        msgBtn.addEventListener('click', function(){
+          const cur = getCurrentUser();
+          if(!cur){ alert('请先登录'); window.location.href='login.html'; return; }
+          const box = document.getElementById('profile-message-box'); if(!box) return;
+          box.style.display = box.style.display==='none' ? 'block' : 'none';
+        });
+        actionsEl.appendChild(msgBtn);
+      }
+    }
+    // wire send message form
+    const msgForm = document.getElementById('profile-message-form');
+    if(msgForm){
+      msgForm.addEventListener('submit', function(e){
+        e.preventDefault();
+        const cur = getCurrentUser(); if(!cur){ alert('请先登录'); window.location.href='login.html'; return; }
+        const toUser = user.username;
+        const text = document.getElementById('profile-message-text').value.trim();
+        if(!text){ alert('请输入消息内容'); return; }
+        sendMessage(cur.username, toUser, text);
+        alert('消息已发送（仅本地演示）');
+        document.getElementById('profile-message-text').value='';
+        const box = document.getElementById('profile-message-box'); if(box) box.style.display='none';
+      });
+    }
+  }catch(e){ console.error(e); }
 }
+
+// --- follower/following helpers (demo via localStorage) ---
+function _getFollows(){
+  return JSON.parse(localStorage.getItem('mm_follows') || '[]');
+}
+function _saveFollows(arr){
+  localStorage.setItem('mm_follows', JSON.stringify(arr));
+}
+function followUser(from, to){
+  if(!from || !to || from===to) return false;
+  const arr = _getFollows();
+  if(arr.find(x=>x.from===from && x.to===to)) return true;
+  arr.push({from,to}); _saveFollows(arr); return true;
+}
+function unfollowUser(from, to){
+  const arr = _getFollows().filter(x=>!(x.from===from && x.to===to));
+  _saveFollows(arr);
+}
+function isFollowing(from, to){
+  return _getFollows().some(x=>x.from===from && x.to===to);
+}
+function getFollowers(username){
+  return _getFollows().filter(x=>x.to===username).map(x=>x.from);
+}
+function getFollowing(username){
+  return _getFollows().filter(x=>x.from===username).map(x=>x.to);
+}
+
+// --- simple demo messaging (localStorage-backed) ---
+function _getMessages(){
+  return JSON.parse(localStorage.getItem('mm_messages') || '[]');
+}
+function _saveMessages(m){ localStorage.setItem('mm_messages', JSON.stringify(m)); }
+function sendMessage(from, to, text){
+  if(!from || !to || !text) return false;
+  const msgs = _getMessages();
+  msgs.push({from,to,text,time:new Date().toISOString()});
+  _saveMessages(msgs);
+  return true;
+}
+function getInbox(username){
+  return _getMessages().filter(m=>m.to===username).sort((a,b)=>new Date(b.time)-new Date(a.time));
+}
+
+// --- avatar resize & size guard ---
+const AVATAR_MAX_BYTES = 150 * 1024; // 150KB
+const AVATAR_MAX_DIM = 320; // px
+function resizeImageFileToDataURL(file, maxDim, mimeType, quality){
+  mimeType = mimeType || 'image/jpeg';
+  quality = typeof quality === 'number' ? quality : 0.8;
+  maxDim = maxDim || AVATAR_MAX_DIM;
+  return new Promise((resolve, reject)=>{
+    const fr = new FileReader();
+    fr.onload = function(){
+      const img = new Image();
+      img.onload = function(){
+        let w = img.width, h = img.height;
+        if(w>maxDim || h>maxDim){
+          if(w>h){ h = Math.round(h * (maxDim/w)); w = maxDim; } else { w = Math.round(w * (maxDim/h)); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        try{
+          const dataUrl = canvas.toDataURL(mimeType, quality);
+          resolve(dataUrl);
+        }catch(err){ reject(err); }
+      };
+      img.onerror = function(e){ reject(e); };
+      img.src = fr.result;
+    };
+    fr.onerror = function(e){ reject(e); };
+    fr.readAsDataURL(file);
+  });
+}
+
 
 function renderFeed(filterAuthor){
   const posts = _getPosts();
@@ -127,7 +261,14 @@ function renderFeed(filterAuthor){
   feed.innerHTML = '';
   const users = _getUsers();
   const list = filterAuthor ? posts.filter(p=>p.username===filterAuthor) : posts;
-  list.forEach(p=>{
+  // pagination support: read page param from data attribute or default to 1
+  const pageSize = 5;
+  let page = 1;
+  const pageAttr = feed.getAttribute('data-page');
+  if(pageAttr) page = parseInt(pageAttr,10) || 1;
+  const start = (page-1)*pageSize;
+  const pageItems = list.slice(start, start+pageSize);
+  pageItems.forEach(p=>{
     const item = document.createElement('div');
     item.className = 'post';
     const time = new Date(p.time).toLocaleString();
@@ -144,6 +285,19 @@ function renderFeed(filterAuthor){
     `;
     feed.appendChild(item);
   });
+
+  // pagination UI
+  const pagination = document.createElement('div');
+  pagination.className = 'feed-pagination';
+  const total = list.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const prev = document.createElement('button'); prev.textContent='上一页'; prev.disabled = page<=1;
+  prev.addEventListener('click', function(){ feed.setAttribute('data-page', page-1); renderFeed(filterAuthor); });
+  const next = document.createElement('button'); next.textContent='下一页'; next.disabled = page>=totalPages;
+  next.addEventListener('click', function(){ feed.setAttribute('data-page', page+1); renderFeed(filterAuthor); });
+  const info = document.createElement('div'); info.textContent = page + ' / ' + totalPages;
+  pagination.appendChild(prev); pagination.appendChild(info); pagination.appendChild(next);
+  if(totalPages>1) feed.appendChild(pagination);
 }
 
 // Profile editing: save profile fields (displayName, bio, avatar (dataURL))
@@ -190,13 +344,33 @@ function wireProfileEditor(){
     const fileInput = document.getElementById('profile-avatar-file');
     if(fileInput && fileInput.files && fileInput.files[0]){
       const f = fileInput.files[0];
-      const reader = new FileReader();
-      reader.onload = function(ev){
-        const dataUrl = ev.target.result;
-        saveProfileChanges({ displayName: display, bio: bio, avatar: dataUrl });
+      // quick pre-check
+      if(f.size > (AVATAR_MAX_BYTES * 10)){
+        alert('图片太大，请选取更小的图片（>1.5MB）'); return;
+      }
+      // attempt to resize/compress
+      resizeImageFileToDataURL(f, AVATAR_MAX_DIM, 'image/jpeg', 0.8).then(function(dataUrl){
+        // if still too large, try lower quality
+        if(dataUrl.length > AVATAR_MAX_BYTES * 1.5){
+          return resizeImageFileToDataURL(f, AVATAR_MAX_DIM, 'image/jpeg', 0.6);
+        }
+        return dataUrl;
+      }).then(function(finalDataUrl){
+        // final size guard
+        const approxBytes = Math.ceil((finalDataUrl.length - finalDataUrl.indexOf(',')-1) * 3/4);
+        if(approxBytes > AVATAR_MAX_BYTES){
+          alert('处理后图片仍然较大，请选择更小或更低分辨率的图片（目标 < 150KB）');
+          return;
+        }
+        saveProfileChanges({ displayName: display, bio: bio, avatar: finalDataUrl });
         alert('资料已保存');
-      };
-      reader.readAsDataURL(f);
+      }).catch(function(err){
+        console.error('avatar resize error', err);
+        // fallback: try reader
+        const reader = new FileReader();
+        reader.onload = function(ev){ saveProfileChanges({ displayName: display, bio: bio, avatar: ev.target.result }); alert('资料已保存（未压缩）'); };
+        reader.readAsDataURL(f);
+      });
     } else {
       saveProfileChanges({ displayName: display, bio: bio });
       alert('资料已保存');
@@ -227,7 +401,9 @@ function ensureSamplePosts(){
 
 // Expose for inline use
 window.siteAuth = {
-  registerSubmit, loginSubmit, logout, getCurrentUser, requireAuth, renderProfile, ensureSamplePosts, wireProfileEditor
+  registerSubmit, loginSubmit, logout, getCurrentUser, requireAuth, renderProfile, ensureSamplePosts, wireProfileEditor,
+  // social & messaging (demo/local)
+  followUser, unfollowUser, isFollowing, getFollowers, getFollowing, sendMessage, getInbox
 };
 
 // Render header user area: show login/register when not logged, else avatar + name + logout

@@ -331,6 +331,16 @@ ul {
 .profile-card strong { font-size:18px; }
 .profile-edit-form { background:#fff; padding:12px; border-radius:4px; border:1px solid #eee; }
 
+/* small UI for follow/message */
+#profile-message-box { max-width:640px; }
+.profile-actions .btn { padding:6px 10px; }
+.profile-card .btn { padding:6px 10px; }
+
+/* pagination controls for feed */
+.feed-pagination { display:flex; gap:8px; justify-content:center; margin-top:12px; }
+.feed-pagination button { padding:6px 10px; border-radius:4px; border:1px solid #ddd; background:#fff; cursor:pointer; }
+.feed-pagination button:disabled { opacity:0.5; cursor:not-allowed; }
+
 /* Header layout overrides for flex behaviour and user display */
 .header .container { display: flex; align-items: center; gap: 12px; }
 .header .logo { float: none; }

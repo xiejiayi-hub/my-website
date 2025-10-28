@@ -30,11 +30,25 @@
       <h2>个人主页 · <span id="profile-name"></span></h2>
       <div class="profile-card" style="display:flex; gap:12px; align-items:center; margin:12px 0 18px;">
         <img id="profile-avatar" src="imgs/kurosawa.jpg" alt="avatar" style="width:96px; height:96px; object-fit:cover; border-radius:6px;">
-        <div>
-          <div><strong id="profile-display-name"></strong></div>
+        <div style="flex:1">
+          <div style="display:flex; gap:12px; align-items:center;">
+            <div><strong id="profile-display-name"></strong></div>
+            <div style="color:#666; font-size:13px;">· 帖子 <span id="profile-posts-count">0</span></div>
+            <div style="color:#666; font-size:13px;">· 粉丝 <span id="profile-followers-count">0</span></div>
+            <div style="color:#666; font-size:13px;">· 关注 <span id="profile-following-count">0</span></div>
+          </div>
           <div id="profile-bio-display" style="color:#666; margin-top:6px;">（未填写个人简介）</div>
-          <div style="margin-top:8px;"><button id="edit-profile-btn" class="btn">编辑资料</button></div>
+          <div style="margin-top:8px; display:flex; gap:8px; align-items:center;" id="profile-actions">
+            <div><button id="edit-profile-btn" class="btn">编辑资料</button></div>
+          </div>
         </div>
+      </div>
+      <div id="profile-message-box" style="display:none; margin-bottom:12px;">
+        <form id="profile-message-form" class="box" style="padding:10px; background:#fff;">
+          <div><label>发送私信给 <strong id="profile-message-to"></strong></label></div>
+          <div style="margin-top:6px;"><textarea id="profile-message-text" style="width:100%; height:80px; padding:8px;"></textarea></div>
+          <div style="margin-top:8px;"><button class="btn" type="submit">发送</button></div>
+        </form>
       </div>
       <div id="profile-edit-box" style="display:none; margin-bottom:18px;">
         <form id="profile-edit-form" class="box" style="background:#fff; padding:12px;">
@@ -95,7 +109,9 @@
     if(targetUser){
       // show public view of target user (renderProfile handles missing user)
       siteAuth.renderProfile(targetUser);
-      // hide edit controls: wireProfileEditor is NOT called when viewing others
+      // show the recipient in the message box
+      const toSpan = document.getElementById('profile-message-to'); if(toSpan) toSpan.textContent = targetUser;
+      // do not wire editor when viewing others
     } else {
       // own profile (requireAuth enforced inside); allow editing
       siteAuth.renderProfile();
