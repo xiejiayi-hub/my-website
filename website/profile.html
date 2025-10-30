@@ -106,14 +106,22 @@
     siteAuth.renderHeader();
     const params = new URLSearchParams(window.location.search);
     const targetUser = params.get('user');
+    const cur = siteAuth.getCurrentUser();
+    // If targetUser is present but equals current logged-in user, treat as own profile (allow editing).
     if(targetUser){
-      // show public view of target user (renderProfile handles missing user)
-      siteAuth.renderProfile(targetUser);
-      // show the recipient in the message box
-      const toSpan = document.getElementById('profile-message-to'); if(toSpan) toSpan.textContent = targetUser;
-      // do not wire editor when viewing others
+      if(cur && cur.username === targetUser){
+        // own profile (URL contains ?user=current) - treat as own
+        siteAuth.renderProfile();
+        siteAuth.wireProfileEditor();
+      } else {
+        // viewing someone else's profile
+        siteAuth.renderProfile(targetUser);
+        // show the recipient in the message box
+        const toSpan = document.getElementById('profile-message-to'); if(toSpan) toSpan.textContent = targetUser;
+        // do not wire editor when viewing others
+      }
     } else {
-      // own profile (requireAuth enforced inside); allow editing
+      // no user param - own profile
       siteAuth.renderProfile();
       siteAuth.wireProfileEditor();
     }

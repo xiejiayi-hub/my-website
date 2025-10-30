@@ -85,7 +85,7 @@ function renderProfile(){
   }
 
   const elName = document.getElementById('profile-name');
-  if(elName) elName.textContent = user.username;
+  if(elName) elName.textContent = user.displayName || user.username;
 
   const displayEl = document.getElementById('profile-display-name'); if(displayEl) displayEl.textContent = user.displayName || user.username;
   const bioEl = document.getElementById('profile-bio-display'); if(bioEl) bioEl.textContent = user.bio || '（未填写个人简介）';
@@ -131,8 +131,14 @@ function renderProfile(){
     if(actionsEl){
       actionsEl.innerHTML = '';
       if(isOwn){
-        // show edit button (already present) and maybe links
-        const span = document.createElement('span'); span.textContent = '这是你的主页'; actionsEl.appendChild(span);
+        // show edit button so user can open edit form
+        const editDiv = document.createElement('div');
+        const editBtn = document.createElement('button');
+        editBtn.id = 'edit-profile-btn';
+        editBtn.className = 'btn';
+        editBtn.textContent = '编辑资料';
+        editDiv.appendChild(editBtn);
+        actionsEl.appendChild(editDiv);
       } else {
         const cur = getCurrentUser();
   const btn = document.createElement('button'); btn.className = 'btn';
@@ -315,6 +321,13 @@ function saveProfileChanges(changes){
   localStorage.setItem('mm_currentUser', JSON.stringify(user));
   // re-render header/profile UI if present
   renderHeader();
+  // ensure header DOM updates (some pages may have cached header elements)
+  try{
+    const headerName = document.querySelector('.header-username');
+    if(headerName) headerName.textContent = user.displayName ? user.displayName : user.username;
+    const headerAvatar = document.querySelector('.header-avatar');
+    if(headerAvatar && user.avatar) headerAvatar.src = user.avatar;
+  }catch(e){/* ignore */}
   const nameEl = document.getElementById('profile-name'); if(nameEl) nameEl.textContent = user.username;
   const avatarEl = document.getElementById('profile-avatar'); if(avatarEl && user.avatar) avatarEl.src = user.avatar;
   const displayEl = document.getElementById('profile-display-name'); if(displayEl) displayEl.textContent = user.displayName || user.username;
